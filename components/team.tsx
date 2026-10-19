@@ -2,9 +2,10 @@
 
 import FadeIn from "@/lib/fade-in";
 import PerspectiveIn from "@/lib/perspective-in";
-import { Linkedin, Mail, Twitter } from "lucide-react";
+import { ChevronLeft, ChevronRight, Linkedin, Mail, Twitter } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { motion } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
 
 const teamMembers = [
   {
@@ -22,25 +23,46 @@ const teamMembers = [
     role: "Lead Product Designer",
     img: "/prof-2.jpg",
   },
- 
 ];
 
-const getMod = (n, m) => ((n % m) + m) % m;
+const AUTOPLAY_DURATION = 4500; // 4.5 seconds per card
+
+const getMod = (n: number, m: number) => ((n % m) + m) % m;
 
 const Team = () => {
   const [activeIndex, setActiveIndex] = useState(2);
+  const [isPaused, setIsPaused] = useState(false);
   const visibleRange = [-3, -2, -1, 0, 1, 2, 3];
 
-  // Calculate the current active team member (0 to 4) for indicators
+  // Calculate current active team member (0 to teamMembers.length - 1)
   const currentMod = getMod(activeIndex, teamMembers.length);
 
+  const handlePrev = useCallback(() => {
+    setActiveIndex((prev) => prev - 1);
+  }, []);
+
+  const handleNext = useCallback(() => {
+    setActiveIndex((prev) => prev + 1);
+  }, []);
+
   // Helper for clicking indicators to find shortest infinite path
-  const handleDotClick = (targetIdx) => {
+  const handleDotClick = (targetIdx: number) => {
     let diff = targetIdx - currentMod;
     if (diff > teamMembers.length / 2) diff -= teamMembers.length;
     if (diff < -teamMembers.length / 2) diff += teamMembers.length;
     setActiveIndex(activeIndex + diff);
   };
+
+  // Autoplay effect that pauses on user touch / hover
+  useEffect(() => {
+    if (isPaused) return;
+
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => prev + 1);
+    }, AUTOPLAY_DURATION);
+
+    return () => clearInterval(timer);
+  }, [isPaused, activeIndex]);
 
   return (
     <section id="team" className="py-24 bg-[#FFF8F0] dark:bg-[#001514] min-h-screen flex flex-col items-center justify-center overflow-hidden transition-colors duration-300">
@@ -59,8 +81,49 @@ const Team = () => {
       </div>
 
       {/* INFINITE VIRTUAL SLIDER - Wrapped in 3D Perspective Reveal */}
-      <PerspectiveIn delay={0.2} fullWidth className="flex justify-center">
-        <div className="relative w-full max-w-[1200px] h-[600px] flex justify-center items-center">
+      <PerspectiveIn delay={0.2} fullWidth className="flex justify-center relative w-full">
+        <div 
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+          className="relative w-full max-w-[1200px] h-[540px] sm:h-[600px] flex justify-center items-center"
+        >
+          {/* Mobile Screen Navigation Arrows (Flanking Centered Card) */}
+          <div className="md:hidden absolute inset-x-2 sm:inset-x-6 top-1/2 -translate-y-1/2 flex justify-between items-center z-50 pointer-events-none">
+            <button
+              onClick={handlePrev}
+              aria-label="Previous team member"
+              className="pointer-events-auto w-11 h-11 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shadow-xl active:scale-90 transition-[transform,background-color] duration-150 hover:bg-white dark:hover:bg-black"
+            >
+              <ChevronLeft size={24} />
+            </button>
+            <button
+              onClick={handleNext}
+              aria-label="Next team member"
+              className="pointer-events-auto w-11 h-11 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shadow-xl active:scale-90 transition-[transform,background-color] duration-150 hover:bg-white dark:hover:bg-black"
+            >
+              <ChevronRight size={24} />
+            </button>
+          </div>
+
+          {/* Desktop Navigation Arrows */}
+          <button
+            onClick={handlePrev}
+            aria-label="Previous team member"
+            className="hidden md:flex absolute left-4 lg:left-8 top-1/2 -translate-y-1/2 z-50 w-12 h-12 rounded-full bg-white/80 dark:bg-[#002524]/80 backdrop-blur-md border border-slate-200/60 dark:border-white/10 text-slate-700 dark:text-[#f0ede5] items-center justify-center shadow-lg hover:bg-primary hover:text-white dark:hover:bg-[#74b4d9] dark:hover:text-[#001514] active:scale-95 transition-all duration-200"
+          >
+            <ChevronLeft size={24} />
+          </button>
+          <button
+            onClick={handleNext}
+            aria-label="Next team member"
+            className="hidden md:flex absolute right-4 lg:right-8 top-1/2 -translate-y-1/2 z-50 w-12 h-12 rounded-full bg-white/80 dark:bg-[#002524]/80 backdrop-blur-md border border-slate-200/60 dark:border-white/10 text-slate-700 dark:text-[#f0ede5] items-center justify-center shadow-lg hover:bg-primary hover:text-white dark:hover:bg-[#74b4d9] dark:hover:text-[#001514] active:scale-95 transition-all duration-200"
+          >
+            <ChevronRight size={24} />
+          </button>
+
+          {/* Virtual Cards */}
           {visibleRange.map((offset) => {
             const trueIndex = activeIndex + offset;
             const memberIndex = getMod(trueIndex, teamMembers.length);
@@ -89,7 +152,7 @@ const Team = () => {
                 }}
               >
                 {/* Phone Frame Container */}
-                <div className="w-[280px] h-[550px] bg-black rounded-[55px] border-[8px] border-black shadow-2xl overflow-hidden relative ring-4 ring-black/10 dark:ring-[#262626] select-none dark:shadow-none transition-all">
+                <div className="w-[260px] sm:w-[280px] h-[510px] sm:h-[550px] bg-black rounded-[50px] sm:rounded-[55px] border-[7px] sm:border-[8px] border-black shadow-2xl overflow-hidden relative ring-4 ring-black/10 dark:ring-[#262626] select-none dark:shadow-none transition-all">
                   {/* Dynamic Island / Notch */}
                   <div className="absolute top-4 left-1/2 -translate-x-1/2 w-28 h-8 bg-black rounded-full z-30 flex items-center justify-center gap-2">
                     <div className="w-2 h-2 rounded-full bg-[#1a1a1a]" />
@@ -127,13 +190,13 @@ const Team = () => {
                       <div
                         className={`flex justify-center gap-3 transition-opacity duration-500 ${isActive ? "opacity-100" : "opacity-0"}`}
                       >
-                        <button className="p-2 bg-white/20 backdrop-blur-md rounded-full hover:bg-white hover:text-black transition-colors">
+                        <button className="p-2 bg-white/20 backdrop-blur-md rounded-full hover:bg-white hover:text-black transition-colors" aria-label={`LinkedIn ${member.name}`}>
                           <Linkedin size={16} />
                         </button>
-                        <button className="p-2 bg-white/20 backdrop-blur-md rounded-full hover:bg-white hover:text-black transition-colors">
+                        <button className="p-2 bg-white/20 backdrop-blur-md rounded-full hover:bg-white hover:text-black transition-colors" aria-label={`Twitter ${member.name}`}>
                           <Twitter size={16} />
                         </button>
-                        <button className="p-2 bg-white/20 backdrop-blur-md rounded-full hover:bg-white hover:text-black transition-colors">
+                        <button className="p-2 bg-white/20 backdrop-blur-md rounded-full hover:bg-white hover:text-black transition-colors" aria-label={`Email ${member.name}`}>
                           <Mail size={16} />
                         </button>
                       </div>
@@ -155,29 +218,43 @@ const Team = () => {
         </div>
       </PerspectiveIn>
 
-      {/* STYLISH INDICATORS - Fade In Last */}
+      {/* STYLISH INDICATORS with Duration Progress Bar */}
       <FadeIn delay={0.4} direction="up">
         <div className="mt-12 flex flex-col items-center gap-4 relative z-20">
           <div className="flex items-center gap-3">
-            {teamMembers.map((_, dotIdx) => (
-              <button
-                key={dotIdx}
-                onClick={() => handleDotClick(dotIdx)}
-                className={`h-2 transition-all duration-500 rounded-full ${
-                  currentMod === dotIdx
-                    ? "w-8 bg-primary shadow-[0_0_10px_rgba(37,99,235,0.4)] dark:bg-[#74b4d9] dark:shadow-[0_0_10px_rgba(116,180,217,0.4)]"
-                    : "w-2 bg-slate-300 hover:bg-slate-400 dark:bg-[#004643] dark:hover:bg-[#006863]"
-                }`}
-              />
-            ))}
+            {teamMembers.map((_, dotIdx) => {
+              const isActive = currentMod === dotIdx;
+              return (
+                <button
+                  key={dotIdx}
+                  onClick={() => handleDotClick(dotIdx)}
+                  aria-label={`Go to team member ${dotIdx + 1}`}
+                  className={`relative h-2.5 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? "w-12 sm:w-14 bg-slate-200 dark:bg-[#004643]"
+                      : "w-2.5 bg-slate-300 hover:bg-slate-400 dark:bg-[#004643] dark:hover:bg-[#006863]"
+                  }`}
+                >
+                  {isActive && !isPaused && (
+                    <motion.div
+                      key={`progress-${activeIndex}`}
+                      initial={{ width: "0%" }}
+                      animate={{ width: "100%" }}
+                      transition={{ duration: AUTOPLAY_DURATION / 1000, ease: "linear" }}
+                      className="h-full bg-primary shadow-[0_0_10px_rgba(37,99,235,0.4)] dark:bg-[#74b4d9] dark:shadow-[0_0_10px_rgba(116,180,217,0.4)] rounded-full"
+                    />
+                  )}
+                  {isActive && isPaused && (
+                    <div className="w-full h-full bg-primary dark:bg-[#74b4d9] rounded-full" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       </FadeIn>
-
-      <div className="mt-8 text-slate-400 text-sm md:hidden animate-pulse">
-        Tap a card to bring it to center
-      </div>
     </section>
   );
 };
+
 export default Team;

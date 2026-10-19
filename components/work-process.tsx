@@ -65,7 +65,7 @@ const WorkProcess = () => {
             <div className="w-[75%] mx-auto h-full bg-slate-200 dark:bg-[#004643]" />
           </FadeIn>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {steps.map((item, i) => (
               
               // USE POP-IN FOR CIRCLES:
