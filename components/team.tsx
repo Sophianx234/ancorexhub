@@ -126,8 +126,8 @@ const Team = () => {
           onTouchCancel={handleTouchCancel}
           className="relative w-full max-w-[1200px] h-[540px] sm:h-[600px] flex justify-center items-center touch-pan-y"
         >
-          {/* Mobile Screen Navigation Arrows (Flanking Centered Card) */}
-          <div className="md:hidden absolute inset-x-2 sm:inset-x-6 top-1/2 -translate-y-1/2 flex justify-between items-center z-[60] pointer-events-none">
+          {/* Mobile Screen Navigation Arrows (Extreme Left & Right) */}
+          <div className="md:hidden absolute inset-x-1 top-1/2 -translate-y-1/2 flex justify-between items-center z-[60] pointer-events-none">
             <button
               type="button"
               onClick={handlePrev}
