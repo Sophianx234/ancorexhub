@@ -5,7 +5,7 @@ import PerspectiveIn from "@/lib/perspective-in";
 import { ChevronLeft, ChevronRight, Linkedin, Mail, Twitter } from "lucide-react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const teamMembers = [
   {
@@ -32,6 +32,7 @@ const getMod = (n: number, m: number) => ((n % m) + m) % m;
 const Team = () => {
   const [activeIndex, setActiveIndex] = useState(2);
   const [isPaused, setIsPaused] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const visibleRange = [-3, -2, -1, 0, 1, 2, 3];
 
   // Calculate current active team member (0 to teamMembers.length - 1)
@@ -43,6 +44,41 @@ const Team = () => {
 
   const handleNext = useCallback(() => {
     setActiveIndex((prev) => prev + 1);
+  }, []);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    setIsPaused(true);
+    if (e.touches.length === 1) {
+      touchStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      setIsPaused(false);
+      if (!touchStartRef.current || e.changedTouches.length === 0) return;
+
+      const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+      const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+      touchStartRef.current = null;
+
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) {
+          handleNext();
+        } else {
+          handlePrev();
+        }
+      }
+    },
+    [handleNext, handlePrev]
+  );
+
+  const handleTouchCancel = useCallback(() => {
+    touchStartRef.current = null;
+    setIsPaused(false);
   }, []);
 
   // Helper for clicking indicators to find shortest infinite path
@@ -85,23 +121,26 @@ const Team = () => {
         <div 
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)}
-          onTouchEnd={() => setIsPaused(false)}
-          className="relative w-full max-w-[1200px] h-[540px] sm:h-[600px] flex justify-center items-center"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchCancel}
+          className="relative w-full max-w-[1200px] h-[540px] sm:h-[600px] flex justify-center items-center touch-pan-y"
         >
           {/* Mobile Screen Navigation Arrows (Flanking Centered Card) */}
-          <div className="md:hidden absolute inset-x-2 sm:inset-x-6 top-1/2 -translate-y-1/2 flex justify-between items-center z-50 pointer-events-none">
+          <div className="md:hidden absolute inset-x-2 sm:inset-x-6 top-1/2 -translate-y-1/2 flex justify-between items-center z-[60] pointer-events-none">
             <button
+              type="button"
               onClick={handlePrev}
               aria-label="Previous team member"
-              className="pointer-events-auto w-11 h-11 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shadow-xl active:scale-90 transition-[transform,background-color] duration-150 hover:bg-white dark:hover:bg-black"
+              className="pointer-events-auto touch-manipulation w-11 h-11 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shadow-xl active:scale-90 transition-[transform,background-color] duration-150 hover:bg-white dark:hover:bg-black"
             >
               <ChevronLeft size={24} />
             </button>
             <button
+              type="button"
               onClick={handleNext}
               aria-label="Next team member"
-              className="pointer-events-auto w-11 h-11 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shadow-xl active:scale-90 transition-[transform,background-color] duration-150 hover:bg-white dark:hover:bg-black"
+              className="pointer-events-auto touch-manipulation w-11 h-11 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md border border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-white flex items-center justify-center shadow-xl active:scale-90 transition-[transform,background-color] duration-150 hover:bg-white dark:hover:bg-black"
             >
               <ChevronRight size={24} />
             </button>
